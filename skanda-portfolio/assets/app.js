@@ -46,6 +46,40 @@ function pageShell(title, description) {
   return shell;
 }
 
+function certifications(items) {
+  const shell = pageShell("Certifications","Credentials, course certificates, and membership recognition.");
+  const filters = el("div",null,"credentialFilters");
+  filters.setAttribute("role","group");
+  filters.setAttribute("aria-label","Filter certifications by topic");
+  const grid = el("div",null,"credentialGrid");
+  const topics = ["All",...new Set(items.map(item => item.topic))];
+  function choose(topic) {
+    for (const control of filters.children) {
+      control.setAttribute("aria-pressed",String(control.textContent === topic));
+    }
+    const shown = topic === "All" ? items : items.filter(item => item.topic === topic);
+    grid.replaceChildren(...shown.map(item => {
+      const card = el("article",null,"credentialCard");
+      const header = el("div",null,"credentialHeader");
+      header.append(el("span",item.issuer),el("span",item.kind));
+      const links = el("div",null,"credentialActions");
+      const url = webURL(item.url);
+      const proof = webURL(item.proof);
+      if (url) links.append(link("View credential",url));
+      if (proof) links.append(link("View on LinkedIn",proof));
+      for (const action of links.children) {
+        action.setAttribute("aria-label",action.textContent + " for " + item.title);
+      }
+      card.append(header,el("h2",item.title),el("p","Issued " + item.date),links);
+      return card;
+    }));
+  }
+  for (const topic of topics) filters.append(button(topic,() => choose(topic),"credentialFilter"));
+  choose("All");
+  shell.append(filters,grid);
+  return shell;
+}
+
 function render(navigate = false) {
   const [raw,id] = location.hash.slice(1).split("/");
   const active = Object.hasOwn(labels,raw) || ["about","contact"].includes(raw) ? raw : "home";
@@ -62,6 +96,8 @@ function render(navigate = false) {
   let shell;
   if (active === "home") {
     document.querySelector("#featured").replaceChildren(cards(data.items.filter(item => item.category === "projects").slice(0,3)));
+  } else if (active === "certifications") {
+    shell = certifications(data.items.filter(item => item.category === active));
   } else if (Object.hasOwn(labels,active)) {
     const items = data.items.filter(item => item.category === active);
     const item = id ? items.find(entry => encodeURIComponent(entry.id) === id) : null;
