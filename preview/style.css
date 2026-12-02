@@ -6,3 +6,5 @@
 @media(max-width:620px){.hero .silicon{height:330px;min-height:0}.hero .silicon img{object-position:center 40%}.hero .intro{font-size:.72rem}.hero h1 em{display:block}}
 
 .projectImage{display:block;width:min(100%,720px);max-height:290px;object-fit:cover;margin:0 0 25px}
+.hero .silicon{display:block;background:#faf7ef;height:clamp(420px,53vw,660px)}#portrait{display:block;width:100%;height:100%}#portrait-motion{position:absolute;top:14px;right:14px;background:#faf7ef;color:#1b1b18;border:1px solid #8e8274;padding:6px 10px;font:500 .84rem var(--display)}.hero .silicon figcaption{background:#faf7ef;color:#50483d;border-top:1px solid #d7d0c2}.hero .silicon{padding-bottom:43px}
+@media(max-width:620px){.hero .silicon{height:clamp(320px,126vw,460px);padding-bottom:34px}#portrait-motion{top:9px;right:9px;font-size:.78rem}}
