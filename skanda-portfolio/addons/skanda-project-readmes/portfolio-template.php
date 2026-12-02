@@ -22,9 +22,13 @@ $html = preg_replace_callback('~<script defer src="[^"]*/skanda-portfolio/assets
     static fn($match) => $assets . $match[0], $html, 1);
 
 $head = '<link rel="icon" type="image/svg+xml" href="' . esc_url($base . 'site-icon.svg') . '">' .
-    '<link rel="stylesheet" href="' . esc_url($base . 'home.css?ver=1.2') . '">';
+    '<link rel="stylesheet" href="' . esc_url($base . 'home.css?ver=1.3') . '">';
 $html = str_replace('</head>', $head . '</head>', $html);
 $overlays = '<div id="cube-loading"><button id="cube-turn" type="button" aria-label="Rotate the loading cube"><span class="cube-block" aria-hidden="true"></span></button><p role="status">Loading portfolio</p></div>' .
-    '<dialog id="keyboard-welcome" aria-labelledby="keyboard-welcome-title"><h2 id="keyboard-welcome-title">Try the keyboard</h2><p>This portfolio has a playable synth. Tap a note or use A–L on your keyboard.</p><form method="dialog" class="keyboard-actions"><button type="button" class="solid" data-try-synth>Try it</button><button class="button" autofocus>Close</button></form></dialog>';
-$html = str_replace('</body>', $overlays . '<script id="portfolio-home-script" data-resume="' . esc_url($base . 'Skanda_Mandya_Kumar_Resume.pdf') . '" defer src="' . esc_url($base . 'home.js?ver=1.2') . '"></script></body>', $html);
+    '<div id="keyboard-hint" role="status" hidden>Play the synth with A–L</div>' .
+    '<dialog id="keyboard-welcome" aria-labelledby="keyboard-welcome-title"><h2 id="keyboard-welcome-title">Keyboard</h2><form method="dialog" class="keyboard-actions"><button class="button" autofocus>Close</button></form></dialog>';
+$html = str_replace('</body>', $overlays . '<script id="portfolio-home-script" data-resume="' . esc_url($base . 'Skanda_Mandya_Kumar_Resume.pdf') . '" defer src="' . esc_url($base . 'home.js?ver=1.3') . '"></script></body>', $html);
+$html = preg_replace_callback('~(<script defer src=")[^"]*/skanda-portfolio/assets/(portrait(?:-data)?\.js)([^"]*)("></script>)~',
+    static fn($match) => $match[1] . esc_url($base . 'tower-' . $match[2] . '?ver=1.3') . $match[4], $html);
+$html = str_replace('Portrait of Skanda Mandya Kumar drawn with animated binary digits and symbols', 'Character portrait of Skanda Mandya Kumar at Tower Bridge', $html);
 echo $html;

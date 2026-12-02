@@ -60,6 +60,14 @@
 
   const page = document.querySelector("#page");
   const resume = document.querySelector("#portfolio-home-script")?.dataset.resume;
+  const heroActions = document.querySelector(".heroCopy .solid");
+  if (resume && heroActions) {
+    const resumeButton = document.createElement("a");
+    resumeButton.href = resume;
+    resumeButton.className = "button homeResume";
+    resumeButton.textContent = "Look at my resume";
+    heroActions.after(resumeButton);
+  }
   const email = "skandamandyakumar@gmail.com";
   const socials = [
     ["LinkedIn","https://www.linkedin.com/in/skanda-mandya-kumar/"],
@@ -100,26 +108,52 @@
 
   const dialog = document.querySelector("#keyboard-welcome");
   const dock = document.querySelector(".synth-dock");
-  if (!dialog || !dock || typeof dialog.showModal !== "function") return;
+  const toast = document.querySelector("#keyboard-hint");
+  if (!dialog || !dock) return;
+
   const toggle = dock.querySelector("#synth-toggle");
+  const footer = document.querySelector("footer > div");
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "footerKeyboard";
+  trigger.textContent = "Keyboard";
+  footer?.append(trigger);
   dialog.append(dock);
+  if (toggle.getAttribute("aria-expanded") === "true") toggle.click();
+
+  trigger.addEventListener("click",() => {
+    if (typeof dialog.showModal !== "function") return;
+    dock.hidden = false;
+    if (toggle.getAttribute("aria-expanded") !== "true") toggle.click();
+    dialog.showModal();
+  });
   dialog.addEventListener("close",() => {
     if (toggle.getAttribute("aria-expanded") === "true") toggle.click();
   });
-  dialog.querySelector("[data-try-synth]").addEventListener("click",event => {
-    if (toggle.getAttribute("aria-expanded") !== "true") toggle.click();
-    event.currentTarget.hidden = true;
-    dock.querySelector(".key")?.focus();
+  window.addEventListener("hashchange",() => {
+    if (dialog.open) dialog.close();
   });
-  const showWelcome = () => {
-    if (location.hash && location.hash !== "#home") return;
+
+  window.addEventListener("keydown",event => {
+    if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey ||
+        event.altKey || event.shiftKey || event.target.closest?.("input,textarea,select,[contenteditable]")) return;
+    const index = "asdfghjkl".indexOf(event.key.toLowerCase());
+    if (event.key.length !== 1 || index < 0) return;
+    const key = dock.querySelectorAll(".key")[index];
+    if (!key) return;
+    event.stopImmediatePropagation();
+    key.click();
+  },true);
+
+  const showHint = () => {
+    if (!toast) return;
     try {
-      if (sessionStorage.getItem("portfolio-keyboard-welcome")) return;
-      sessionStorage.setItem("portfolio-keyboard-welcome","1");
+      if (sessionStorage.getItem("portfolio-keyboard-hint")) return;
+      sessionStorage.setItem("portfolio-keyboard-hint","1");
     } catch {}
-    if (toggle.getAttribute("aria-expanded") === "true") toggle.click();
-    dialog.showModal();
+    toast.hidden = false;
+    setTimeout(() => { toast.hidden = true; },1500);
   };
-  if (document.readyState === "complete") showWelcome();
-  else window.addEventListener("load",showWelcome,{once:true});
+  if (document.readyState === "complete") showHint();
+  else window.addEventListener("load",showHint,{once:true});
 })();
