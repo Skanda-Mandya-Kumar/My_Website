@@ -33,5 +33,5 @@ $html = preg_replace_callback('~<figure class="silicon">.*?</figure>~s',
     static fn() => $lab, $html, 1);
 $html = preg_replace('~<script defer src="[^"]*/skanda-portfolio/assets/portrait(?:-data)?\.js[^"]*"></script>~', '', $html);
 $html = str_replace('</head>', '<link rel="stylesheet" href="' . esc_url($base . 'hero-lab.css?ver=1.6') . '">' . '</head>', $html);
-$html = str_replace('</body>', '<script defer src="' . esc_url($base . 'hero-lab.js?ver=1.6') . '"></script><script defer src="' . esc_url($base . 'avatar-3d.js?ver=1.6') . '"></script></body>', $html);
+$html = str_replace('</body>', '<script defer src="' . esc_url($base . 'hero-lab.js?ver=1.6') . '"></script><script defer src="' . esc_url($base . 'avatar-3d.js?ver=1.7') . '"></script></body>', $html);
 echo $html;
