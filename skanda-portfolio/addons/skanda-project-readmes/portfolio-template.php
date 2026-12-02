@@ -28,7 +28,10 @@ $overlays = '<div id="cube-loading"><button id="cube-turn" type="button" aria-la
     '<div id="keyboard-hint" role="status" hidden>Play the synth with A–L</div>' .
     '<dialog id="keyboard-welcome" aria-labelledby="keyboard-welcome-title"><h2 id="keyboard-welcome-title">Keyboard</h2><form method="dialog" class="keyboard-actions"><button class="button" autofocus>Close</button></form></dialog>';
 $html = str_replace('</body>', $overlays . '<script id="portfolio-home-script" data-resume="' . esc_url($base . 'Skanda_Mandya_Kumar_Resume.pdf') . '" defer src="' . esc_url($base . 'home.js?ver=1.3') . '"></script></body>', $html);
-$html = preg_replace_callback('~(<script defer src=")[^"]*/skanda-portfolio/assets/(portrait(?:-data)?\.js)([^"]*)("></script>)~',
-    static fn($match) => $match[1] . esc_url($base . 'tower-' . $match[2] . '?ver=1.3') . $match[4], $html);
-$html = str_replace('Portrait of Skanda Mandya Kumar drawn with animated binary digits and symbols', 'Character portrait of Skanda Mandya Kumar at Tower Bridge', $html);
+$lab = str_replace('%ASSET%', esc_url($base), file_get_contents(__DIR__ . '/hero-lab.html'));
+$html = preg_replace_callback('~<figure class="silicon">.*?</figure>~s',
+    static fn() => $lab, $html, 1);
+$html = preg_replace('~<script defer src="[^"]*/skanda-portfolio/assets/portrait(?:-data)?\.js[^"]*"></script>~', '', $html);
+$html = str_replace('</head>', '<link rel="stylesheet" href="' . esc_url($base . 'hero-lab.css?ver=1.4') . '">' . '</head>', $html);
+$html = str_replace('</body>', '<script defer src="' . esc_url($base . 'hero-lab.js?ver=1.4') . '"></script></body>', $html);
 echo $html;
