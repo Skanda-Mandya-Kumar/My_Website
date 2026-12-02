@@ -80,6 +80,80 @@ function certifications(items) {
   return shell;
 }
 
+function blogPage(id) {
+  const shell = pageShell("Blog",descriptions.blog);
+  const endpoint = document.body.dataset.blogEndpoint;
+  if (!endpoint) {
+    shell.append(el("p","Blog is unavailable."));
+    return shell;
+  }
+  const results = el("div");
+  const status = el("p","Loading posts…");
+  status.setAttribute("role","status");
+  if (id) shell.append(link("Back to Blog","#blog","back"));
+  else {
+    const composer = el("details",null,"blogComposer");
+    composer.append(el("summary","Write a post"));
+    const form = el("form");
+    function field(label, control) {
+      const wrap = el("label",label);
+      wrap.append(control);
+      form.append(wrap);
+      return control;
+    }
+    const title = field("Title",Object.assign(el("input"),{name:"title",required:true,maxLength:180}));
+    const body = field("Post",Object.assign(el("textarea"),{name:"body",required:true,maxLength:30000,rows:10}));
+    const password = field("Publishing password",Object.assign(el("input"),{name:"password",type:"password",autocomplete:"off",required:true,maxLength:256}));
+    const submit = Object.assign(el("button","Publish post","solid"),{type:"submit"});
+    const notices = el("p");
+    notices.setAttribute("role","status");
+    form.append(submit,notices);
+    form.addEventListener("submit",async event => {
+      event.preventDefault();
+      if (!title.value.trim() || !body.value.trim()) return;
+      const payload = new FormData(form);
+      payload.set("action","skanda_blog_publish");
+      submit.disabled = true;
+      password.value = "";
+      notices.textContent = "Publishing…";
+      try {
+        const response = await fetch(endpoint,{method:"POST",body:payload,credentials:"same-origin"});
+        const answer = await response.json();
+        if (!response.ok || !answer.success) throw new Error(typeof answer.data === "string" ? answer.data : "Publishing failed.");
+        form.reset();
+        location.hash = "#blog/" + encodeURIComponent(answer.data.id);
+      } catch (error) {
+        notices.textContent = error instanceof SyntaxError ? "Publishing is temporarily unavailable." : error.message;
+      } finally {
+        submit.disabled = false;
+      }
+    });
+    composer.append(form);
+    shell.append(composer);
+  }
+  shell.append(status,results);
+  const url = new URL(endpoint,location.href);
+  url.searchParams.set("action","skanda_blog_list");
+  fetch(url,{cache:"no-store",credentials:"same-origin"}).then(response => {
+    if (!response.ok) throw new Error();
+    return response.json();
+  }).then(answer => {
+    if (!answer.success || !Array.isArray(answer.data)) throw new Error();
+    status.textContent = "";
+    if (id) {
+      const post = answer.data.find(item => encodeURIComponent(item.id) === id);
+      if (!post) { status.textContent = "This post is unavailable."; return; }
+      const heading = shell.querySelector("h1");
+      heading.textContent = post.title;
+      if (shell.isConnected) document.title = post.title + " · Skanda Mandya Kumar";
+      shell.querySelector(".pageLead").remove();
+      results.append(el("p",post.meta,"mono"),el("div",post.body,"article"));
+    } else if (answer.data.length) results.append(cards(answer.data));
+    else status.textContent = "No posts yet.";
+  }).catch(() => { status.textContent = "Posts are temporarily unavailable."; });
+  return shell;
+}
+
 function render(navigate = false) {
   const [raw,id] = location.hash.slice(1).split("/");
   const active = Object.hasOwn(labels,raw) || ["about","contact"].includes(raw) ? raw : "home";
@@ -96,6 +170,8 @@ function render(navigate = false) {
   let shell;
   if (active === "home") {
     document.querySelector("#featured").replaceChildren(cards(data.items.filter(item => item.category === "projects").slice(0,3)));
+  } else if (active === "blog") {
+    shell = blogPage(id);
   } else if (active === "certifications") {
     shell = certifications(data.items.filter(item => item.category === active));
   } else if (Object.hasOwn(labels,active)) {
