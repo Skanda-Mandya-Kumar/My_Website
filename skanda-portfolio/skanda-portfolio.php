@@ -15,3 +15,5 @@ add_filter('template_include', static function ($template) {
     }
     return __DIR__ . '/front-page.php';
 }, 99);
+
+require_once __DIR__ . '/addons/skanda-awards/skanda-awards.php';
