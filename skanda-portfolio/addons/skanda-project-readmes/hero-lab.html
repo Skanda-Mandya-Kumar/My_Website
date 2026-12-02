@@ -10,14 +10,9 @@
         <span class="chipFace"><span class="chipDie"><span></span></span><span class="chipMark">SMK<br>Si</span></span>
       </span>
     </button>
-    <p>Drag or hover to rotate</p>
   </div>
   <a class="avatarWalk" href="#contact" aria-label="Get in touch with Skanda">
-    <span class="avatarSprite" aria-hidden="true">
-      <img class="avatarLeg avatarLegLeft" src="%ASSET%avatar.webp" alt="">
-      <img class="avatarLeg avatarLegRight" src="%ASSET%avatar.webp" alt="">
-      <img class="avatarTorso" src="%ASSET%avatar.webp" alt="">
-      <img class="avatarWave" src="%ASSET%avatar.webp" alt="">
-    </span>
+    <canvas class="avatarCanvas" width="240" height="300" aria-hidden="true"></canvas>
+    <img class="avatarFallback" src="%ASSET%avatar.webp" alt="">
   </a>
 </figure>
