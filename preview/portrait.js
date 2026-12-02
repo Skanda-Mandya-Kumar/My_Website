@@ -19,6 +19,9 @@ if (context && tones?.length === cols * rows) {
   let timer;
   let layout;
   let visible = true;
+  let progress = 0;
+  let frame = 0;
+  const scatter = Array.from(tones, (_, index) => ((index * 2654435761) >>> 0) / 4294967296);
 
   function paint(index) {
     const {left,top,stepX,stepY} = layout;
@@ -27,8 +30,14 @@ if (context && tones?.length === cols * rows) {
     const tone = Number(tones[index]);
     context.fillStyle = "#faf7ef";
     context.fillRect(x,y,stepX,stepY);
-    context.fillStyle = foreground[tone] || "#b9b4a9";
-    context.fillText(letters[index],x + stepX / 2,y + stepY / 2);
+    const row = Math.floor(index / cols) / (rows - 1);
+    const sweep = (1 - row) * .68 + scatter[index] * .25;
+    const released = tone > 0 && progress > sweep;
+    const glyph = released
+      ? progress < sweep + .14 ? (scatter[index] < .5 ? "0" : "1") : "·"
+      : letters[index];
+    context.fillStyle = released ? "#bdafa3" : foreground[tone] || "#b9b4a9";
+    context.fillText(glyph,x + stepX / 2,y + stepY / 2);
   }
 
   function redraw() {
@@ -46,12 +55,31 @@ if (context && tones?.length === cols * rows) {
     context.textBaseline = "middle";
     context.fillStyle = "#faf7ef";
     context.fillRect(0,0,width,height);
-    for (let index = 0; index < tones.length; index++) paint(index);
+    paintGrid();
     context.fillStyle = "#b9b4a9";
     for (let y = layout.top + stepY / 2; y < height; y += stepY) {
       for (let x = layout.left - stepX / 2; x > 0; x -= stepX) context.fillText("·",x,y);
       for (let x = layout.left + cols * stepX + stepX / 2; x < width; x += stepX) context.fillText("·",x,y);
     }
+  }
+
+  function paintGrid() {
+    for (let index = 0; index < tones.length; index++) paint(index);
+  }
+
+  function updateScroll() {
+    frame = 0;
+    if (!layout || paused || !visible) return;
+    const bounds = portrait.getBoundingClientRect();
+    const next = Math.min(1,Math.max(0,-bounds.top / (bounds.height * .52)));
+    if (Math.abs(next - progress) < .004 && next !== 0 && next !== 1) return;
+    if (next === progress) return;
+    progress = next;
+    paintGrid();
+  }
+
+  function scheduleScroll() {
+    if (!frame && !paused && visible) frame = requestAnimationFrame(updateScroll);
   }
 
   function tick() {
@@ -69,6 +97,11 @@ if (context && tones?.length === cols * rows) {
   function sync() {
     clearInterval(timer);
     if (!paused && visible && !document.hidden) timer = setInterval(tick,95);
+    if (paused && progress !== 0) {
+      progress = 0;
+      if (layout) paintGrid();
+    }
+    scheduleScroll();
     motionButton.textContent = paused ? "Play animation" : "Pause animation";
   }
 
@@ -82,6 +115,7 @@ if (context && tones?.length === cols * rows) {
     sync();
   });
   document.addEventListener("visibilitychange",sync);
+  window.addEventListener("scroll",scheduleScroll,{passive:true});
   new ResizeObserver(redraw).observe(portrait);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
