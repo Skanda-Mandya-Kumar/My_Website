@@ -1,6 +1,5 @@
 "use strict";
 const seed = window.PORTFOLIO;
-const storageKey = "skanda-portfolio-v1";
 const labels = {projects:"Projects",awards:"Awards",certifications:"Certifications",blog:"Blog"};
 const descriptions = {
   projects:"FPGA prototypes, processor simulators, and embedded systems.",
@@ -26,11 +25,7 @@ const webURL = value => {
     return ["https:","http:"].includes(url.protocol) ? url.href : "";
   } catch { return ""; }
 };
-let data = structuredClone(seed);
-try {
-  const local = JSON.parse(localStorage.getItem(storageKey));
-  if (Array.isArray(local?.items) && local.contact) data = local;
-} catch { /* The bundled content still works if storage is disabled. */ }
+const data = seed;
 
 function cards(items) {
   const grid = el("div",null,"cards");
@@ -51,105 +46,9 @@ function pageShell(title, description) {
   return shell;
 }
 
-function editor() {
-  const shell = pageShell("Content editor","Add projects, awards, certifications, and blog posts. Draft changes save in this browser. Export content.js and replace the deployed copy when you’re ready to share them.");
-  const panel = el("div",null,"editor");
-  const form = el("form");
-  const settings = el("aside");
-  const status = el("p");
-  status.setAttribute("role","status");
-  let selected = "";
-  function field(container, name, control) {
-    const label = el("label",name);
-    label.append(control);
-    container.append(label);
-    return control;
-  }
-  const category = field(form,"Section",el("select"));
-  for (const [key,name] of Object.entries(labels)) category.add(new Option(name,key));
-  const title = field(form,"Title",Object.assign(el("input"),{required:true,maxLength:150}));
-  const meta = field(form,"Date, issuer, or technologies",Object.assign(el("input"),{maxLength:150}));
-  const summary = field(form,"Summary",Object.assign(el("textarea"),{required:true,maxLength:600}));
-  const body = field(form,"Full text",Object.assign(el("textarea"),{maxLength:30000}));
-  const url = field(form,"Project, repository, or credential URL",Object.assign(el("input"),{type:"url"}));
-  const actions = el("div",null,"actions");
-  const remove = button("Delete entry",() => {
-    if (!selected || !confirm("Delete this entry from your browser draft?")) return;
-    const next = {...data,items:data.items.filter(item => item.id !== selected)};
-    if (save(next,"Entry deleted from your draft.")) setFields();
-  },"button danger");
-  actions.append(Object.assign(el("button","Save entry","solid"),{type:"submit"}),button("New entry",() => setFields()),remove);
-  form.append(actions,status);
-  const email = field(settings,"Contact email",Object.assign(el("input"),{type:"email",value:data.contact.email || ""}));
-  const linkedIn = field(settings,"LinkedIn URL",Object.assign(el("input"),{type:"url",value:data.contact.linkedIn || ""}));
-  const github = field(settings,"GitHub URL",Object.assign(el("input"),{type:"url",value:data.contact.github || ""}));
-  settings.append(button("Save contact details",() => {
-    if (!email.reportValidity() || !linkedIn.reportValidity() || !github.reportValidity()) return;
-    if ([linkedIn,github].some(input => input.value && !webURL(input.value))) {
-      status.textContent = "Use an http or https address for profile links.";
-      return;
-    }
-    save({...data,contact:{email:email.value.trim(),linkedIn:linkedIn.value.trim(),github:github.value.trim()}},"Contact details saved in this browser.");
-  }));
-  settings.append(el("p","Export the current draft as a site-ready content file."));
-  settings.append(button("Download content.js",() => {
-    const file = new Blob(["window.PORTFOLIO = ",JSON.stringify(data,null,2),";\n"],{type:"text/javascript"});
-    const objectURL = URL.createObjectURL(file);
-    const download = link("",objectURL);
-    download.download = "content.js";
-    document.body.append(download);
-    download.click();
-    download.remove();
-    setTimeout(() => URL.revokeObjectURL(objectURL),1000);
-  }));
-  settings.append(el("h3","Edit an existing entry"));
-  const list = el("ul");
-  settings.append(list);
-  function refresh() {
-    list.replaceChildren(...data.items.map(item => {
-      const li = el("li");
-      li.append(button(item.title,() => setFields(item),""));
-      return li;
-    }));
-  }
-  function save(next,message) {
-    try { localStorage.setItem(storageKey,JSON.stringify(next)); }
-    catch { status.textContent = "Browser storage is unavailable or full. Your last saved draft is unchanged."; return false; }
-    data = next;
-    status.textContent = message;
-    refresh();
-    return true;
-  }
-  function setFields(item) {
-    selected = item?.id || "";
-    category.value = item?.category || "projects";
-    for (const [control,key] of [[title,"title"],[meta,"meta"],[summary,"summary"],[body,"body"],[url,"url"]]) control.value = item?.[key] || "";
-    remove.hidden = !selected;
-    title.focus();
-  }
-  form.addEventListener("submit",event => {
-    event.preventDefault();
-    if (!title.value.trim() || !summary.value.trim() || (url.value && !webURL(url.value))) {
-      status.textContent = "Add a title, a summary, and a valid web address if you include a link.";
-      return;
-    }
-    const item = {id:selected || crypto.randomUUID(),category:category.value,title:title.value.trim(),meta:meta.value.trim(),summary:summary.value.trim(),body:body.value.trim(),url:url.value.trim()};
-    const items = selected ? data.items.map(existing => existing.id === selected ? item : existing) : [item,...data.items];
-    if (save({...data,items},"Entry saved in this browser.")) {
-      selected = item.id;
-      remove.hidden = false;
-    }
-  });
-  remove.hidden = true;
-  refresh();
-  panel.append(form,settings);
-  shell.append(panel);
-  return shell;
-}
-
 function render(navigate = false) {
   const [raw,id] = location.hash.slice(1).split("/");
-  const active = Object.hasOwn(labels,raw) || ["about","contact","editor"].includes(raw) ? raw : "home";
+  const active = Object.hasOwn(labels,raw) || ["about","contact"].includes(raw) ? raw : "home";
   const home = document.querySelector("#home");
   const page = document.querySelector("#page");
   home.hidden = active !== "home";
@@ -201,8 +100,6 @@ function render(navigate = false) {
     }
     if (channels.children.length) shell.append(channels);
     else shell.append(el("p","Contact details will be added here."));
-  } else {
-    shell = editor();
   }
   page.replaceChildren(...(shell ? [shell] : []));
   document.title = (shell?.querySelector("h1")?.textContent ? shell.querySelector("h1").textContent + " · " : "") + "Skanda Mandya Kumar";
