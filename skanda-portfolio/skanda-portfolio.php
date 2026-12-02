@@ -17,3 +17,4 @@ add_filter('template_include', static function ($template) {
 }, 99);
 
 require_once __DIR__ . '/addons/skanda-awards/skanda-awards.php';
+require_once __DIR__ . '/addons/skanda-project-readmes/skanda-project-readmes.php';

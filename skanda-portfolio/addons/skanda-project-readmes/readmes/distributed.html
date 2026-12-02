@@ -1,0 +1,169 @@
+<h1 id="distributed-computing--hybrid-mpi--openmp-gemm">Distributed
+Computing — Hybrid MPI + OpenMP GEMM</h1>
+<p><strong>C++17 | High-performance computing | Distributed memory |
+Shared-memory parallelism</strong></p>
+<p>A matrix multiplication experimentation suite comparing serial,
+OpenMP, MPI and hybrid execution. The goal is to study cache locality,
+communication overhead and scalability using reproducible workloads.</p>
+<p><img
+src="https://raw.githubusercontent.com/Skanda-Mandya-Kumar/Distributed_Computing/main/docs/architecture.svg"
+alt="Hybrid system architecture" /></p>
+<h2 id="design">Design</h2>
+<p>For A[M,K] and B[K,N], compute C[M,N]. MPI partitions rows of A
+across ranks, broadcasts B and gathers the resulting rows of C. Within
+each rank, OpenMP distributes independent output row tiles across
+threads. The innermost SIMD loop traverses contiguous columns.</p>
+<p><img
+src="https://raw.githubusercontent.com/Skanda-Mandya-Kumar/Distributed_Computing/main/docs/partition.svg"
+alt="Uneven row partition" /></p>
+<table>
+<thead>
+<tr class="header">
+<th>Mode</th>
+<th>MPI ranks</th>
+<th>OpenMP threads</th>
+<th>Kernel</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>serial</td>
+<td>1</td>
+<td>1</td>
+<td>Scalar i-j-k reference</td>
+</tr>
+<tr class="even">
+<td>omp</td>
+<td>1</td>
+<td>configurable</td>
+<td>Blocked GEMM</td>
+</tr>
+<tr class="odd">
+<td>mpi</td>
+<td>configurable</td>
+<td>1</td>
+<td>Distributed blocked GEMM</td>
+</tr>
+<tr class="even">
+<td>hybrid</td>
+<td>configurable</td>
+<td>configurable</td>
+<td>Distributed threaded blocked GEMM</td>
+</tr>
+</tbody>
+</table>
+<h2 id="optimization-strategy">Optimization strategy</h2>
+<ul>
+<li>Contiguous row-major storage and i-k-j traversal improve spatial
+locality.</li>
+<li>Cache blocking limits working-set size; tile dimensions are
+configurable.</li>
+<li>Static OpenMP scheduling assigns disjoint row blocks, avoiding
+output races.</li>
+<li>Scatterv and Gatherv support uneven and empty partitions.</li>
+<li>A single Bcast replicates B; no MPI communication occurs inside the
+GEMM loop.</li>
+<li>MPI_THREAD_FUNNELED keeps MPI calls on the initializing thread.</li>
+</ul>
+<p>The replicated B and root gathering simplify the design but limit
+memory scalability. No communication/computation overlap is
+implemented.</p>
+<h2 id="build-and-test">Build and test</h2>
+<p>Requires CMake, a C++17 compiler, MPI and OpenMP.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/Skanda-Mandya-Kumar/Distributed_Computing.git</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> Distributed_Computing</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-S</span> . <span class="at">-B</span> build <span class="at">-DCMAKE_BUILD_TYPE</span><span class="op">=</span>Release</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">--build</span> build <span class="at">-j</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">ctest</span> <span class="at">--test-dir</span> build <span class="at">--output-on-failure</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">bash</span> tests/smoke.sh</span></code></pre></div>
+<h2 id="run-experiments">Run experiments</h2>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">./build/gemm</span> serial 512 512 512 1 32</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">./build/gemm</span> omp 512 512 512 4 32</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 4 ./build/gemm mpi 512 512 512 1 32</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 2 ./build/gemm hybrid 512 512 512 2 32</span></code></pre></div>
+<p>Arguments: mode M N K threads tile. Each run emits CSV timing,
+throughput and sampled numerical error.</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/sweep.py benchmarks/strong.csv <span class="op">&gt;</span> results/strong.csv</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/scaling.py <span class="op">&lt;</span> results/strong.csv</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/sweep.py benchmarks/weak.csv <span class="op">&gt;</span> results/weak.csv</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/weak.py <span class="op">&lt;</span> results/weak.csv</span></code></pre></div>
+<p>Strong scaling fixes the global workload; weak scaling fixes rows per
+rank. Speedup = serial time / parallel time. Efficiency = speedup /
+(ranks × requested threads). GFLOPS = 2MNK / elapsed seconds / 1e9. Rank
+count does not establish physical node count; record host placement. An
+example <a
+href="https://github.com/Skanda-Mandya-Kumar/Distributed_Computing/blob/main/scripts/slurm.sh">Slurm
+script</a> supports cluster experiments.</p>
+<h2 id="technical-documentation">Technical documentation</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Topic</th>
+<th>Guide</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>MPI collectives</td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Distributed_Computing/blob/main/docs/mpi.md">MPI</a></td>
+</tr>
+<tr class="even">
+<td>Threading and SIMD</td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Distributed_Computing/blob/main/docs/openmp.md">OpenMP</a></td>
+</tr>
+<tr class="odd">
+<td>Cache blocking</td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Distributed_Computing/blob/main/docs/cache.md">Memory
+locality</a></td>
+</tr>
+<tr class="even">
+<td>Communication overhead</td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Distributed_Computing/blob/main/docs/communication.md">Communication</a></td>
+</tr>
+<tr class="odd">
+<td>Scaling</td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Distributed_Computing/blob/main/docs/scaling.md">Strong
+and weak scaling</a></td>
+</tr>
+<tr class="even">
+<td>NUMA and affinity</td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Distributed_Computing/blob/main/docs/numa.md">NUMA</a></td>
+</tr>
+<tr class="odd">
+<td>Timing methodology</td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Distributed_Computing/blob/main/docs/timing.md">Timing</a></td>
+</tr>
+<tr class="even">
+<td>Correctness</td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Distributed_Computing/blob/main/docs/verification.md">Verification</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="layout">Layout</h2>
+<pre class="text"><code>src/          MPI orchestration and benchmark driver
+include/      Matrix storage, kernels, partitioning and validation
+tests/        Unit and integration tests
+benchmarks/   Strong, weak, tile and rectangular workloads
+scripts/      Sweep, analysis and cluster launch tools
+docs/         Architecture diagrams and technical guides
+results/      Local experiment outputs</code></pre>
+<h2 id="status">Status</h2>
+<p>Implementation and experiment infrastructure are provided.
+Compilation, regression execution and multi-node scaling have not yet
+been verified. No measured speedups are claimed. Matrix multiplication
+is implemented; LU decomposition and 2D distributed GEMM are outside the
+current scope. See <a
+href="https://github.com/Skanda-Mandya-Kumar/Distributed_Computing/blob/main/docs/limitations.md">limitations</a>
+and <a
+href="https://github.com/Skanda-Mandya-Kumar/Distributed_Computing/blob/main/docs/references.md">references</a>.</p>

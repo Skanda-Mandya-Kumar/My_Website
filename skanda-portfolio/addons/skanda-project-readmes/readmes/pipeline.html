@@ -1,0 +1,215 @@
+<h1 id="five-stage-pipelined-risc-v-processor">Five-Stage Pipelined
+RISC-V Processor</h1>
+<p><strong>32-bit RV32I | Verilog RTL | In-order pipeline |
+FPGA-oriented design</strong></p>
+<p>A modular educational processor implementing the classic five-stage
+datapath, with data forwarding, load-use interlocks, control-hazard
+recovery and architectural performance counters.</p>
+<p><img
+src="https://raw.githubusercontent.com/Skanda-Mandya-Kumar/Pipeline_Processor/main/docs/architecture.svg"
+alt="Five-stage processor architecture" /></p>
+<h2 id="architecture">Architecture</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Stage</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IF — Instruction fetch</td>
+<td>Fetch instruction from ROM using the PC</td>
+</tr>
+<tr class="even">
+<td>ID — Instruction decode</td>
+<td>Decode control signals, generate immediates and read registers</td>
+</tr>
+<tr class="odd">
+<td>EX — Execute</td>
+<td>Forward operands, compute ALU results, addresses and branch
+targets</td>
+</tr>
+<tr class="even">
+<td>MEM — Memory access</td>
+<td>Read data RAM, extend loads and generate byte-enabled stores</td>
+</tr>
+<tr class="odd">
+<td>WB — Writeback</td>
+<td>Commit results to the register file</td>
+</tr>
+</tbody>
+</table>
+<p>Pipeline valid bits distinguish real instructions from bubbles.
+Separate instruction and data memories allow simultaneous fetch and data
+access under the zero-wait-state interface assumption.</p>
+<h3 id="hazard-management">Hazard management</h3>
+<p><strong>Forwarding:</strong> EX/MEM results take priority over MEM/WB
+results when destination registers match source operands. Register x0 is
+excluded.</p>
+<p><strong>Load-use interlock:</strong> A dependent instruction
+following a load holds the PC and IF/ID state for one cycle while
+inserting a bubble into EX.</p>
+<p><strong>Control hazards:</strong> Taken branches and jumps resolve in
+EX. The processor redirects the PC and invalidates younger instructions,
+preventing wrong-path retirement and stores.</p>
+<h2 id="rtl-modules">RTL modules</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Module</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/rtl/pipeline.v">pipeline.v</a></td>
+<td>Pipeline state and control</td>
+</tr>
+<tr class="even">
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/rtl/decode.v">decode.v</a>
+/ <a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/rtl/immediate.v">immediate.v</a></td>
+<td>Instruction and immediate decoding</td>
+</tr>
+<tr class="odd">
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/rtl/alu.v">alu.v</a>
+/ <a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/rtl/execute.v">execute.v</a></td>
+<td>Execution datapath</td>
+</tr>
+<tr class="even">
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/rtl/regfile.v">regfile.v</a></td>
+<td>Register file and WB bypass</td>
+</tr>
+<tr class="odd">
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/rtl/forward.v">forward.v</a>
+/ <a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/rtl/hazard.v">hazard.v</a></td>
+<td>Data-hazard management</td>
+</tr>
+<tr class="even">
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/rtl/branch.v">branch.v</a></td>
+<td>Branch comparisons</td>
+</tr>
+<tr class="odd">
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/rtl/load_extend.v">load_extend.v</a>
+/ <a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/rtl/store_mask.v">store_mask.v</a></td>
+<td>Subword memory operations</td>
+</tr>
+<tr class="even">
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/rtl/counters.v">counters.v</a></td>
+<td>Performance instrumentation</td>
+</tr>
+<tr class="odd">
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/rtl/soc.v">soc.v</a></td>
+<td>Harvard memory integration</td>
+</tr>
+</tbody>
+</table>
+<h2 id="verification-and-benchmarks">Verification and benchmarks</h2>
+<p>Requirements: Icarus Verilog, GNU Make and Python 3 for metric
+reporting.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor.git</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> Pipeline_Processor</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> test</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th>Benchmark</th>
+<th>Verification objective</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>forward</td>
+<td>Dependent arithmetic and forwarding</td>
+</tr>
+<tr class="even">
+<td>load_use</td>
+<td>Load-use bubble and correct dependent result</td>
+</tr>
+<tr class="odd">
+<td>branch</td>
+<td>Counted loop and redirect handling</td>
+</tr>
+<tr class="even">
+<td>flush</td>
+<td>Wrong-path store suppression</td>
+</tr>
+<tr class="odd">
+<td>jump</td>
+<td>JAL link address</td>
+</tr>
+<tr class="even">
+<td>subword</td>
+<td>Signed and unsigned byte loads</td>
+</tr>
+<tr class="odd">
+<td>illegal / misaligned</td>
+<td>Fault handling</td>
+</tr>
+<tr class="even">
+<td>x0</td>
+<td>Immutable zero register</td>
+</tr>
+</tbody>
+</table>
+<p>Seven self-checking Verilog testbenches cover the datapath and
+integration. The test runner checks expected register values, fault
+flags and selected counter thresholds.</p>
+<h2 id="performance-analysis">Performance analysis</h2>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">bash</span> scripts/test.sh <span class="kw">|</span> <span class="ex">python3</span> scripts/cpi.py</span></code></pre></div>
+<ul>
+<li><strong>CPI</strong> = active cycles / retired instructions.</li>
+<li><strong>IPC</strong> = retired instructions / active cycles.</li>
+<li><strong>Stalls</strong> = load-use bubbles.</li>
+<li><strong>Flushes</strong> = resolved control redirects.</li>
+</ul>
+<p>Counters include pipeline fill and drain overhead; terminating
+ECALL/EBREAK and faulting instructions are excluded from retirement. No
+measured performance results are claimed before running the
+regression.</p>
+<h2 id="fpga-integration">FPGA integration</h2>
+<p>The included Vivado flow targets the Digilent Nexys 4 DDR (Artix-7
+XC7A100T). It provides a board wrapper, clock and LED constraints,
+synthesis, placement, routing and report generation.</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">vivado</span> <span class="at">-mode</span> batch <span class="at">-source</span> fpga/build.tcl</span></code></pre></div>
+<p>The LED interface exposes halt, fault and retirement count. Verify
+board pin assignments, timing and DRC before programming hardware.</p>
+<h2 id="repository-layout">Repository layout</h2>
+<pre class="text"><code>rtl/          Synthesizable Verilog modules
+tb/           Self-checking testbenches
+benchmarks/   Assembly and machine-code workloads
+fpga/         Board wrapper, constraints and Vivado flow
+scripts/      Regression and performance analysis
+docs/         Architecture, methodology and limitations</code></pre>
+<h2 id="current-status">Current status</h2>
+<p>RTL and verification infrastructure are implemented. Simulation,
+synthesis, timing closure and physical FPGA operation remain unverified.
+The core assumes combinational memory reads and does not implement
+caches, privileged execution, CSRs, interrupts or dynamic branch
+prediction. ECALL and EBREAK stop the educational core.</p>
+<p><a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/docs/quickstart.md">Quick
+start</a> · <a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/docs/hazards.md">Hazards</a>
+· <a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/docs/verification.md">Verification</a>
+· <a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/docs/fpga.md">FPGA</a>
+· <a
+href="https://github.com/Skanda-Mandya-Kumar/Pipeline_Processor/blob/main/docs/limitations.md">Limitations</a></p>

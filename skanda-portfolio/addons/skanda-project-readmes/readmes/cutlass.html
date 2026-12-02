@@ -1,0 +1,154 @@
+<h1 id="cuda-matrix-multiplication-using-nvidia-cutlass">CUDA Matrix
+Multiplication using NVIDIA CUTLASS</h1>
+<p><strong>GPU microarchitecture · CUDA C++ · Tensor Cores · Transformer
+prefill</strong></p>
+<p>A configurable GEMM experimentation suite that connects software
+kernel design to GPU execution resources and AI inference workloads.
+Compare scalar CUDA, shared-memory tiling and CUTLASS hierarchical GEMM,
+then investigate the tradeoffs with measured latency and profiler
+counters.</p>
+<p><img
+src="https://raw.githubusercontent.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/main/docs/gpu.svg"
+alt="GPU architecture" /></p>
+<h2 id="matrix-multiplication">Matrix multiplication</h2>
+<p>For A of shape M×K and B of shape K×N, each C[i,j] is the dot product
+of row i of A and column j of B. The workload requires 2MNK
+floating-point operations. Naive CUDA assigns one output to a thread;
+tiled CUDA stages reusable operands in shared memory, synchronizes
+threads, and accumulates results in registers.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Mode</th>
+<th>Input / output</th>
+<th>Configuration</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>naive</td>
+<td>FP32 / FP32</td>
+<td>16×16 threads</td>
+</tr>
+<tr class="even">
+<td>tile8 / tile16 / tile32</td>
+<td>FP32 / FP32</td>
+<td>Shared-memory square tiles</td>
+</tr>
+<tr class="odd">
+<td>simt</td>
+<td>FP32 / FP32</td>
+<td>CUTLASS SIMT</td>
+</tr>
+<tr class="even">
+<td>tensor64</td>
+<td>FP16 / FP32</td>
+<td>64×64×32 CTA tile</td>
+</tr>
+<tr class="odd">
+<td>tensor128</td>
+<td>FP16 / FP32</td>
+<td>128×128×32 CTA tile</td>
+</tr>
+</tbody>
+</table>
+<p><img
+src="https://raw.githubusercontent.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/main/docs/tiling.svg"
+alt="CUTLASS tiling" /></p>
+<h2 id="warps-and-streaming-multiprocessors">Warps and streaming
+multiprocessors</h2>
+<p>A warp comprises 32 CUDA threads. SMs schedule resident warps and use
+registers and shared memory to maintain in-flight work. Increasing tile
+size improves reuse but can reduce block residency. Coalesced memory
+accesses and sufficient eligible warps help hide latency. Tensor Core
+MMA operations are cooperative warp operations, not independent scalar
+dot products.</p>
+<p>Read <a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/docs/warps.md">warps</a>,
+<a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/docs/sm.md">SM
+resources</a>, <a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/docs/memory.md">memory
+hierarchy</a>, <a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/docs/tensor_cores.md">Tensor
+Cores</a> and <a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/docs/cutlass.md">CUTLASS</a>.</p>
+<h2 id="systolic-arrays">Systolic arrays</h2>
+<p><img
+src="https://raw.githubusercontent.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/main/docs/systolic.svg"
+alt="Systolic array" /></p>
+<p>A conceptual output-stationary array propagates A east and B south.
+Each processing element accumulates products locally. Staggered
+injection aligns operands in time, illustrating data reuse and
+fill/drain overhead. The Python model is a teaching model, not a
+physical schematic of NVIDIA Tensor Cores.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> models/systolic.py</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-m</span> unittest discover <span class="at">-s</span> tests</span></code></pre></div>
+<h2 id="why-this-matters-for-ai-inference">Why this matters for AI
+inference</h2>
+<p><img
+src="https://raw.githubusercontent.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/main/docs/prefill.svg"
+alt="Prefill projections" /></p>
+<p>During prefill, M represents prompt tokens across the batch, K is
+input width and N is projection width. For an illustrative 4096-wide
+transformer, a fused QKV projection may have N=12288. Prefill processes
+many tokens concurrently, increasing weight reuse and potentially making
+GEMM compute-bound. Decode often has small M and lower arithmetic
+intensity. This suite benchmarks projection GEMMs, not full attention or
+end-to-end inference.</p>
+<h2 id="build-and-run">Build and run</h2>
+<p>Requires CUDA Toolkit, CMake, compatible NVIDIA hardware and CUTLASS.
+The default target is SM80.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass.git</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> CUDA_MatMul_Cutlass</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone <span class="at">--branch</span> v3.5.1 https://github.com/NVIDIA/cutlass.git</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-S</span> . <span class="at">-B</span> build <span class="at">-DCUTLASS_DIR</span><span class="op">=</span><span class="st">&quot;</span><span class="va">$PWD</span><span class="st">/cutlass&quot;</span> <span class="at">-DCMAKE_CUDA_ARCHITECTURES</span><span class="op">=</span>80</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">--build</span> build <span class="at">-j</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="fu">bash</span> tests/smoke.sh</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="ex">./build/gemm</span> tensor64 512 4096 4096 20</span></code></pre></div>
+<h2 id="performance-experiments">Performance experiments</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/sweep.py benchmarks/prefill.csv <span class="op">&gt;</span> results/prefill.csv</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/sweep.py benchmarks/decode.csv <span class="op">&gt;</span> results/decode.csv</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/rank.py <span class="op">&lt;</span> results/prefill.csv</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="fu">bash</span> scripts/profile.sh tensor64 512 4096 4096</span></code></pre></div>
+<p>The runner reports mean CUDA-event latency, TFLOPS, maximum sampled
+numerical error and ideal arithmetic intensity. Timing excludes
+host-device transfers and packing. Compare FP32 kernels separately from
+FP16 Tensor Core configurations. Nsight Compute can expose occupancy,
+eligible warps, memory traffic and Tensor Core activity.</p>
+<h2 id="source-map">Source map</h2>
+<ul>
+<li><a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/include/naive.cuh">CUDA
+baseline</a> and <a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/include/tiled.cuh">shared-memory
+tiling</a></li>
+<li><a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/include/cutlass_gemm.cuh">CUTLASS
+configurations</a> and <a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/src/main.cu">benchmark
+runner</a></li>
+<li><a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/models/systolic.py">Systolic
+model</a></li>
+<li><a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/benchmarks/prefill.csv">Prefill
+shapes</a> and <a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/benchmarks/decode.csv">decode
+shapes</a></li>
+<li><a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/docs/tuning.md">Tuning
+methodology</a>, <a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/docs/roofline.md">roofline</a>
+and <a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/docs/verification.md">verification</a></li>
+</ul>
+<h2 id="status">Status</h2>
+<p>Source code and experimental infrastructure are provided. CUDA
+compilation, GPU correctness, profiling and performance improvements
+have not yet been verified on hardware. No fabricated TFLOPS or speedup
+results are included. See <a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/docs/limitations.md">limitations</a>
+and <a
+href="https://github.com/Skanda-Mandya-Kumar/CUDA_MatMul_Cutlass/blob/main/docs/references.md">primary
+references</a>.</p>

@@ -1,0 +1,147 @@
+<h1 id="risc-v-simulator">RISC-V Simulator</h1>
+<p><strong>Dual-language RV32I instruction-set simulation | Python &amp;
+C++17</strong></p>
+<p>An educational computer architecture project exploring instruction
+decoding, architectural state, memory semantics and independent
+microarchitecture models. The two implementations execute the same
+machine-code programs and expose comparable architectural results.</p>
+<p><img
+src="https://raw.githubusercontent.com/Skanda-Mandya-Kumar/RISC-V_Simulator/main/docs/architecture.svg"
+alt="Simulator system architecture" /></p>
+<h2 id="highlights">Highlights</h2>
+<ul>
+<li>Independent Python and C++17 functional execution engines.</li>
+<li>32 general-purpose 32-bit registers, immutable x0 and a 32-bit
+program counter.</li>
+<li>64 KiB byte-addressable little-endian memory with alignment
+checks.</li>
+<li>Integer arithmetic, logical operations, shifts, comparisons,
+branches, jumps and subword loads/stores.</li>
+<li>Configurable set-associative LRU cache and two-bit saturating branch
+predictor models.</li>
+<li>JSON architectural output and cross-language differential
+verification.</li>
+</ul>
+<h2 id="how-it-works">How it works</h2>
+<p>Each core fetches a 32-bit instruction at PC, extracts opcode and
+operand fields, sign-extends the immediate, executes the operation,
+accesses memory when required and updates architectural state. Branches
+and jumps replace the sequential PC. ECALL and EBREAK terminate the
+educational simulation.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Subsystem</th>
+<th>Python</th>
+<th>C++</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Decode</td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator/blob/main/python/rv32/decode.py">decode.py</a></td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator/blob/main/cpp/src/decode.hpp">decode.hpp</a></td>
+</tr>
+<tr class="even">
+<td>ALU</td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator/blob/main/python/rv32/alu.py">alu.py</a></td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator/blob/main/cpp/src/alu.hpp">alu.hpp</a></td>
+</tr>
+<tr class="odd">
+<td>Execution</td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator/blob/main/python/rv32/core.py">core.py</a></td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator/blob/main/cpp/src/core.hpp">core.hpp</a></td>
+</tr>
+<tr class="even">
+<td>Memory</td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator/blob/main/python/rv32/memory.py">memory.py</a></td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator/blob/main/cpp/src/memory.hpp">memory.hpp</a></td>
+</tr>
+<tr class="odd">
+<td>Cache</td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator/blob/main/python/rv32/cache.py">cache.py</a></td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator/blob/main/cpp/src/cache.hpp">cache.hpp</a></td>
+</tr>
+<tr class="even">
+<td>Predictor</td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator/blob/main/python/rv32/predictor.py">predictor.py</a></td>
+<td><a
+href="https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator/blob/main/cpp/src/predictor.hpp">predictor.hpp</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="quick-start">Quick start</h2>
+<p>Requirements: Python 3, CMake 3.16+, and a C++17 compiler.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator.git</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> RISC-V_Simulator</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="va">PYTHONPATH</span><span class="op">=</span>python <span class="ex">python3</span> <span class="at">-m</span> rv32 examples/add.hex</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-S</span> cpp <span class="at">-B</span> build</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">--build</span> build</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="ex">./build/rv32</span> examples/add.hex</span></code></pre></div>
+<p>The arithmetic example computes x1=5, x2=7 and x3=12. These are
+expected values, not recorded test results.</p>
+<h2 id="verification">Verification</h2>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="va">PYTHONPATH</span><span class="op">=</span>python <span class="ex">python3</span> <span class="at">-m</span> unittest discover <span class="at">-s</span> tests</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/compare.py ./build/rv32</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th>Example</th>
+<th>Purpose</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>add.hex</td>
+<td>Integer arithmetic</td>
+<td>x3 = 12</td>
+</tr>
+<tr class="even">
+<td>loop.hex</td>
+<td>Backward conditional branch</td>
+<td>x1 = 0</td>
+</tr>
+<tr class="odd">
+<td>memory.hex</td>
+<td>Store/load round trip</td>
+<td>x3 = 42</td>
+</tr>
+</tbody>
+</table>
+<p>The comparison harness checks registers, PC and retired instruction
+counts across both engines. Unit tests cover arithmetic, sign extension,
+memory alignment, cache eviction and predictor saturation.</p>
+<h2 id="repository-layout">Repository layout</h2>
+<pre class="text"><code>python/rv32/   Python simulator and models
+cpp/src/       C++ simulator and models
+examples/      Machine-code workloads
+tests/         Python unit tests
+scripts/       Cross-language comparison
+docs/          Architecture and usage</code></pre>
+<h2 id="scope-and-roadmap">Scope and roadmap</h2>
+<p>The current implementation is a functional interpreter, not a
+cycle-accurate pipeline. Cache and predictor models are standalone; CPI,
+IPC, pipeline forwarding and integrated memory timing are future work.
+Privileged execution, CSRs, interrupts and ELF loading are outside the
+current scope. Build and regression execution have not yet been
+independently verified.</p>
+<p><a
+href="https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator/blob/main/docs/usage.md">Usage</a>
+· <a
+href="https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator/blob/main/docs/architecture.md">Architecture</a>
+· <a
+href="https://github.com/Skanda-Mandya-Kumar/RISC-V_Simulator/blob/main/docs/limitations.md">Limitations</a></p>
