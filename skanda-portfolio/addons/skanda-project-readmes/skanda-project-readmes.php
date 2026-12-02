@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Skanda Portfolio Project READMEs
  * Description: Adds repository documentation to the existing Projects tab.
- * Version: 1.7.0
+ * Version: 1.8.0
  */
 defined('ABSPATH') || exit;
 

@@ -101,9 +101,37 @@
     for (const [name,url] of socials) add(profiles,name,url);
     section.replaceChildren(...[heading,intro,actions,address,profiles].filter(Boolean));
   };
+  const renderEducation = () => {
+    if (location.hash !== "#about") return;
+    const section = page.querySelector(".pageShell");
+    if (!section || section.querySelector(".educationSection")) return;
+    const education = document.createElement("section");
+    education.className = "educationSection";
+    const heading = document.createElement("h2");
+    heading.textContent = "Education";
+    education.append(heading);
+    const degrees = [
+      ["M.S. in Computer Engineering","California State University, Fullerton","January 2025 – December 2026 (expected)"],
+      ["B.E. in Electronics and Communication Engineering","P.E.S. College of Engineering, Mandya","August 2019 – July 2023"]
+    ];
+    for (const [degree,school,dates] of degrees) {
+      const entry = document.createElement("article");
+      for (const [tag,value] of [["h3",degree],["p",school],["p",dates]]) {
+        const item = document.createElement(tag);
+        item.textContent = value;
+        entry.append(item);
+      }
+      education.append(entry);
+    }
+    section.append(education);
+  };
   if (page) {
-    new MutationObserver(renderContact).observe(page,{childList:true});
-    renderContact();
+    const decoratePage = () => {
+      renderContact();
+      renderEducation();
+    };
+    new MutationObserver(decoratePage).observe(page,{childList:true});
+    decoratePage();
   }
 
   const dialog = document.querySelector("#keyboard-welcome");

@@ -38,14 +38,10 @@
       float shine = pow(max(dot(n,normalize(l+vec3(0.0,0.0,1.0))),0.0),18.0);
       vec3 base = color;
       if (material > 1.5) {
-        vec2 photoUV = vec2(
-          (373.0 + localPoint.x * 143.0) / 768.0,
-          (548.0 - localPoint.y * 209.0) / 1024.0
-        );
-        float faceBlend = smoothstep(0.08,0.37,localPoint.z);
-        vec3 face = texture2D(portraitTexture,photoUV).rgb;
-        vec3 lit = base * (0.46+0.54*direct)+vec3(0.16*shine);
-        gl_FragColor = vec4(mix(lit,face,faceBlend),1.0);
+        vec4 portrait = texture2D(portraitTexture,
+          vec2(localPoint.x + 0.5,0.5 - localPoint.y));
+        if (portrait.a < 0.35) discard;
+        gl_FragColor = portrait;
       } else {
         if (material > 0.5) {
           float thread = smoothstep(.86,.99,cos(localPoint.x * 170.0));
@@ -78,7 +74,7 @@
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   let photoReady = false;
-  const reference = document.querySelector(".heroLabPhoto img");
+  const reference = new Image();
   function loadFace() {
     if (!reference?.naturalWidth) return;
     gl.bindTexture(gl.TEXTURE_2D,portraitTexture);
@@ -118,6 +114,10 @@
     }
   }
   const round = mesh(sphere), block = mesh(box);
+  const facePanel = mesh([
+    -.5,-.5,0,0,0,1, .5,-.5,0,0,0,1, .5,.5,0,0,0,1,
+    -.5,-.5,0,0,0,1, .5,.5,0,0,0,1, -.5,.5,0,0,0,1
+  ]);
   const identity = () => [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
   function multiply(a,b) {
     return Array.from({length:16},(_,i) => {
@@ -181,16 +181,22 @@
     }
     const head=joint(root,0,2.59,0,.01, wave?0:-direction*.57);
     part(round,joint(head,0,-.19,0),[.3,.37,.3],skin);
-    part(round,head,[.59,.77,.57],skin,photoReady?2:0);
+    if (photoReady) {
+      const headHeight = .9;
+      const aspect = reference.naturalWidth / reference.naturalHeight;
+      const face = joint(identity(),0,2.63+lift,.47,0,0,wave?0:stride*.065);
+      part(facePanel,face,[headHeight*aspect,headHeight,1],skin,2);
+      return;
+    }
+    part(round,head,[.59,.77,.57],skin);
     part(round,joint(head,0,.19,-.14),[.61,.48,.47],hair);
-    if (!photoReady) for (const [x,y,z] of [[-.2,.29,.09],[-.04,.33,.08],[.15,.32,.05],[.25,.25,.02]]) {
+    for (const [x,y,z] of [[-.2,.29,.09],[-.04,.33,.08],[.15,.32,.05],[.25,.25,.02]]) {
       part(round,joint(head,x,y,z),[.23,.25,.32],hair);
     }
     for (const side of [-1,1]) {
       part(round,joint(head,side*.33,-.02,0),[.13,.23,.17],skin);
-      if (!photoReady) part(round,joint(head,side*.155,.04,.285,0,side*.24),[.29,.2,.1],lens);
+      part(round,joint(head,side*.155,.04,.285,0,side*.24),[.29,.2,.1],lens);
     }
-    if (photoReady) return;
     part(round,joint(head,0,.055,.305),[.16,.049,.05],hair);
     part(round,joint(head,0,-.07,.3),[.115,.17,.13],skin);
     part(round,joint(head,0,-.21,.265),[.28,.12,.13],[.29,.14,.1]);
@@ -237,8 +243,11 @@
     visible=false;
     actor.classList.remove("is3D");
   });
-  if (reference?.complete) loadFace();
-  else reference?.addEventListener("load",loadFace,{once:true});
+  const file = document.querySelector("#avatar-model-script")?.src;
+  if (file) {
+    reference.addEventListener("load",loadFace,{once:true});
+    reference.src = new URL("portrait-head.png",file).href;
+  }
   actor.classList.add("is3D");
   new ResizeObserver(schedule).observe(canvas);
   new IntersectionObserver(([entry]) => {
