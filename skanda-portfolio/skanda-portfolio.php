@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Skanda Portfolio
  * Description: Serves the interactive portfolio at the front page.
- * Version: 1.0.0
+ * Version: 1.0.1
  */
 
 defined('ABSPATH') || exit;

@@ -153,6 +153,8 @@ function render(navigate = false) {
   const home = document.querySelector("#home");
   const page = document.querySelector("#page");
   home.hidden = active !== "home";
+  synthDock.hidden = home.hidden;
+  if (!home.hidden) toggleSynth(synthOpen);
   page.hidden = active === "home";
   for (const tab of document.querySelectorAll(".top a")) {
     if (tab.hash === "#" + active) tab.setAttribute("aria-current","page");
@@ -215,6 +217,28 @@ const semitones = [0,2,4,5,7,9,11,12,14];
 const keyMap = "asdfghjkl";
 const keyElements = [];
 let audio;
+const synthDock = document.querySelector(".synth-dock");
+const synthPanel = document.querySelector("#synth-panel");
+const synthToggle = document.querySelector("#synth-toggle");
+let synthOpen = true;
+try { synthOpen = !sessionStorage.getItem("skanda-synth-seen"); } catch {}
+
+function toggleSynth(open) {
+  synthOpen = open;
+  synthPanel.hidden = !open;
+  synthToggle.setAttribute("aria-expanded",String(open));
+  synthToggle.textContent = open ? "Close keyboard" : "Keyboard";
+  if (open) {
+    try { sessionStorage.setItem("skanda-synth-seen","true"); } catch {}
+  }
+}
+synthToggle.addEventListener("click",() => toggleSynth(!synthOpen));
+window.addEventListener("keydown",event => {
+  if (event.key === "Escape" && synthOpen && !synthDock.hidden) {
+    if (synthDock.contains(document.activeElement)) synthToggle.focus();
+    toggleSynth(false);
+  }
+});
 function play(index) {
   const Audio = window.AudioContext || window.webkitAudioContext;
   const display = document.querySelector("#note");
@@ -249,7 +273,7 @@ for (const [index,key] of [...keyMap].entries()) {
   document.querySelector("#keys").append(control);
 }
 window.addEventListener("keydown",event => {
-  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target.closest("input,textarea,select,[contenteditable]")) return;
+  if (synthDock.hidden || !synthOpen || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target.closest("input,textarea,select,[contenteditable]")) return;
   const index = keyMap.indexOf(event.key.toLowerCase());
   if (event.key.length === 1 && index >= 0) play(index);
 });
