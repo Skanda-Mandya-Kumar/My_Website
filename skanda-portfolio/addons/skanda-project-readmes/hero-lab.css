@@ -4,3 +4,5 @@
 @media(prefers-reduced-motion:reduce){.avatarWalk .avatarLeg,.avatarWalk:is(:hover,:focus-visible) .avatarWave{animation:none}}
 
 .avatarWalk{position:absolute;bottom:3px;left:var(--avatar-position,12%);width:clamp(92px,13vw,164px);height:clamp(112px,16vw,200px);display:block;z-index:2;transform:translateX(-50%);filter:drop-shadow(0 7px 9px #100d0990)}.avatarWalk:focus-visible{outline:2px solid #ffdf83;outline-offset:2px;border-radius:12px}.avatarCanvas,.avatarFallback{display:block;width:100%;height:100%;object-fit:contain}.avatarCanvas{display:none}.avatarWalk.is3D .avatarCanvas{display:block}.avatarWalk.is3D .avatarFallback{display:none}
+.kurtaAvatar{display:block;width:100%;height:100%;background:url("kurta-avatar.webp") 0 0 / 400% 100% no-repeat;transform:scaleX(var(--avatar-direction,1)) translateY(var(--avatar-step,0px));background-position:var(--avatar-frame,0%) 0}.avatarWalk{width:clamp(96px,13.6vw,170px);height:clamp(120px,17vw,212px)}
+@media(prefers-reduced-motion:reduce){.kurtaAvatar{background-position:100% 0;transform:none}}
